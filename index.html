@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Rushik's Online Code Editor</title>
+<style>
+  body{margin:0;font-family:Inter,Arial;background:#0b1220;color:#e6eef6;height:100vh;display:flex;flex-direction:column}
+  header{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#061022}
+  .controls{display:flex;gap:8px;align-items:center}
+  button,select{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:#081226;color:inherit}
+  .main{flex:1;display:flex;overflow:hidden}
+  .editors{width:50%;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,0.03)}
+  .panes{display:flex;flex:1;gap:0;height:100%}
+  textarea{flex:1;background:#071022;color:#b7f8ef;border:none;padding:12px;font-family:monospace;font-size:14px;resize:none;outline:none}
+  .editor-title{padding:8px;border-bottom:1px solid rgba(255,255,255,0.03);background:#071426}
+  .preview{flex:1;display:flex;flex-direction:column}
+  iframe{flex:1;border:none}
+  .bottom{display:flex;gap:8px;padding:8px;background:#061022;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Rushik's Code Editor</strong></div>
+  <div class="controls">
+    <button id="runBtn">Run (Ctrl/Cmd + Enter)</button>
+    <button id="saveBtn">Save</button>
+    <button id="downloadBtn">Download HTML</button>
+    <button id="clearBtn">Clear</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="editors">
+    <div class="editor-title">HTML</div>
+    <textarea id="html" placeholder="&lt;!-- HTML --&gt;"></textarea>
+    <div class="editor-title">CSS</div>
+    <textarea id="css" placeholder="/* CSS */" style="height:160px"></textarea>
+    <div class="editor-title">JavaScript</div>
+    <textarea id="js" placeholder="// JavaScript" style="height:160px"></textarea>
+  </div>
+  <div class="preview">
+    <div class="editor-title">Preview</div>
+    <iframe id="output"></iframe>
+    <div class="bottom muted" style="padding:10px;">
+      <div class="muted">Tip: Save to LocalStorage, Download a single HTML file, or press Ctrl/Cmd+Enter to run.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const htmlArea = document.getElementById('html');
+const cssArea = document.getElementById('css');
+const jsArea = document.getElementById('js');
+const output = document.getElementById('output');
+const runBtn = document.getElementById('runBtn');
+const saveBtn = document.getElementById('saveBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const clearBtn = document.getElementById('clearBtn');
+
+function runCode() {
+  const html = htmlArea.value;
+  const css = `<style>${cssArea.value}</style>`;
+  const js = `<script>${jsArea.value}<\/script>`;
+  output.srcdoc = html + css + js;
+  saveToLocal();
+}
+
+function saveToLocal() {
+  localStorage.setItem('code_html', htmlArea.value);
+  localStorage.setItem('code_css', cssArea.value);
+  localStorage.setItem('code_js', jsArea.value);
+}
+
+function loadFromLocal() {
+  htmlArea.value = localStorage.getItem('code_html') || '<h1>Hello World</h1>';
+  cssArea.value = localStorage.getItem('code_css') || 'body{font-family:sans-serif;padding:20px}';
+  jsArea.value = localStorage.getItem('code_js') || 'console.log("Welcome!")';
+  runCode();
+}
+
+runBtn.onclick = runCode;
+saveBtn.onclick = () => { saveToLocal(); alert('Saved to LocalStorage'); };
+downloadBtn.onclick = () => {
+  const full = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<style>' + cssArea.value + '</style></head><body>' + htmlArea.value + '<script>' + jsArea.value + '<\/script></body></html>';
+  const blob = new Blob([full], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'code.html'; a.click();
+  URL.revokeObjectURL(url);
+};
+clearBtn.onclick = () => {
+  if (!confirm('Clear editors and preview?')) return;
+  htmlArea.value='';cssArea.value='';jsArea.value='';runCode();
+};
+
+let debounceTimer = null;
+[htmlArea, cssArea, jsArea].forEach(el => el.addEventListener('input', () => {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(runCode, 500);
+}));
+
+// Ctrl/Cmd + Enter run
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runCode(); }
+});
+
+loadFromLocal();
+</script>
+</body>
+</html> 
